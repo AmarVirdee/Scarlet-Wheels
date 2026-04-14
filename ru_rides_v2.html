@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RU Rides</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #e8e8ed; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; padding: 24px 16px; }
+  .phone { width: 100%; max-width: 390px; margin: 0 auto; background: #f2f2f7; border-radius: 48px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.18); border: 8px solid #1a1a1a; }
+  .notch-bar { background: #1a1a1a; height: 36px; display: flex; align-items: center; justify-content: center; }
+  .notch { background: #1a1a1a; width: 120px; height: 28px; border-radius: 0 0 20px 20px; }
+  .status-bar { background: #fff; padding: 10px 20px 8px; display: flex; justify-content: space-between; align-items: center; border-bottom: 0.5px solid #e5e5e5; }
+  .screen { background: #f2f2f7; min-height: 620px; overflow-y: auto; max-height: 680px; }
+  .page { display: none; padding-bottom: 16px; }
+  .page.active { display: block; }
+  .header { padding: 14px 16px 12px; background: #CC0033; }
+  .header-title { font-size: 18px; font-weight: 600; color: white; }
+  .header-sub { font-size: 12px; color: rgba(255,255,255,0.8); margin-top: 2px; }
+  .padded { padding: 14px 16px 0; }
+  .card { background: #fff; border-radius: 14px; border: 0.5px solid #e5e5e5; padding: 1rem 1.25rem; margin-bottom: 11px; }
+  .label { font-size: 10px; color: #aaa; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 7px; }
+  .campus-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .campus-btn { padding: 10px 8px; border-radius: 8px; border: 0.5px solid #d5d5d5; font-size: 13px; font-weight: 500; cursor: pointer; text-align: center; background: #fff; color: #1a1a1a; transition: all 0.12s; -webkit-tap-highlight-color: transparent; }
+  .campus-btn.selected { background: #FCEBEB; border-color: #CC0033; color: #A32D2D; }
+  .campus-btn:active { opacity: 0.7; }
+  .ride-row { display: flex; align-items: center; gap: 11px; padding: 11px 0; border-bottom: 0.5px solid #f0f0f0; }
+  .ride-row:last-child { border-bottom: none; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; flex-shrink: 0; }
+  .av-red { background: #FCEBEB; color: #A32D2D; }
+  .av-purple { background: #EEEDFE; color: #3C3489; }
+  .av-amber { background: #FAEEDA; color: #633806; }
+  .av-gray { background: #f0f0f0; color: #888; }
+  .ride-info { flex: 1; }
+  .ride-name { font-size: 14px; font-weight: 500; color: #1a1a1a; }
+  .ride-sub { font-size: 12px; color: #888; margin-top: 2px; }
+  .ride-right { text-align: right; flex-shrink: 0; }
+  .ride-price { font-size: 14px; font-weight: 500; }
+  .ride-time { font-size: 11px; color: #aaa; margin-top: 2px; }
+  .btn-primary { width: 100%; padding: 13px; background: #CC0033; color: white; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity 0.15s; -webkit-tap-highlight-color: transparent; }
+  .btn-primary:active { opacity: 0.8; }
+  .btn-primary:disabled { background: #e5e5e5; color: #bbb; cursor: default; }
+  .btn-outline { width: 100%; padding: 11px; background: #fff; color: #CC0033; border: 1px solid #CC0033; border-radius: 10px; font-size: 14px; font-weight: 500; cursor: pointer; margin-top: 8px; -webkit-tap-highlight-color: transparent; }
+  .stars { color: #CC0033; font-size: 12px; }
+  .stat-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 11px; }
+  .stat-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 11px; }
+  .stat-card { background: #f2f2f7; border-radius: 10px; padding: 11px 12px; }
+  .stat-val { font-size: 21px; font-weight: 600; color: #1a1a1a; }
+  .stat-lbl { font-size: 10px; color: #999; margin-top: 2px; }
+  .badge { font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 10px; }
+  .badge-rode { background: #FCEBEB; color: #A32D2D; }
+  .badge-drove { background: #EEEDFE; color: #3C3489; }
+  .filter-row { display: flex; gap: 7px; margin-bottom: 12px; }
+  .filter-btn { padding: 6px 13px; border-radius: 20px; border: 0.5px solid #d5d5d5; font-size: 12px; font-weight: 500; cursor: pointer; background: #fff; color: #666; -webkit-tap-highlight-color: transparent; }
+  .filter-btn.active { background: #FCEBEB; border-color: #CC0033; color: #A32D2D; }
+  .toast { background: #CC0033; color: white; font-size: 13px; padding: 10px 16px; border-radius: 10px; text-align: center; margin-bottom: 12px; display: none; }
+  .price-badge { display: inline-flex; align-items: center; background: #FCEBEB; color: #A32D2D; font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 20px; }
+  .bottom-nav { display: flex; background: #fff; border-top: 0.5px solid #e5e5e5; padding: 9px 0 20px; }
+  .bnav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 9px; color: #bbb; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .bnav-item.active { color: #CC0033; }
+  .bnav-icon { font-size: 19px; }
+  select { width: 100%; padding: 10px 12px; border-radius: 8px; border: 0.5px solid #d5d5d5; background: #fff; color: #1a1a1a; font-size: 14px; font-family: inherit; margin-bottom: 6px; -webkit-appearance: none; }
+  .step-row { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 11px; }
+  .step-num { width: 21px; height: 21px; border-radius: 50%; background: #FCEBEB; color: #A32D2D; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+  .step-text { font-size: 13px; color: #666; line-height: 1.5; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #CC0033; flex-shrink: 0; }
+
+  /* Friends */
+  .friend-card { background: #fff; border-radius: 14px; border: 0.5px solid #e5e5e5; margin-bottom: 11px; overflow: hidden; cursor: pointer; }
+  .friend-header { display: flex; align-items: center; gap: 12px; padding: 14px; }
+  .friend-header-bordered { border-bottom: 0.5px solid #f0f0f0; }
+  .friend-body { padding: 12px 14px; display: none; }
+  .friend-body.open { display: block; }
+  .friend-stat-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .friend-stat { flex: 1; background: #f7f7f7; border-radius: 8px; padding: 9px 10px; }
+  .friend-stat-val { font-size: 17px; font-weight: 600; color: #1a1a1a; }
+  .friend-stat-lbl { font-size: 10px; color: #aaa; margin-top: 1px; }
+  .class-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 0.5px solid #f5f5f5; }
+  .class-row:last-child { border-bottom: none; }
+  .class-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .avail-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .day-pill { padding: 5px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .day-yes { background: #EAF3DE; color: #3B6D11; }
+  .day-no { background: #f2f2f7; color: #bbb; }
+  .mini-ride { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 0.5px solid #f5f5f5; font-size: 13px; }
+  .mini-ride:last-child { border-bottom: none; }
+  .mini-ride-route { flex: 1; color: #444; }
+  .mini-ride-date { font-size: 11px; color: #bbb; }
+  .chevron { font-size: 16px; color: #ccc; margin-left: auto; transition: transform 0.2s; display: inline-block; }
+  .chevron.open { transform: rotate(90deg); }
+
+  /* Pricing */
+  .plan-card { background: #fff; border-radius: 14px; border: 0.5px solid #e5e5e5; padding: 1.1rem 1.25rem; margin-bottom: 11px; position: relative; cursor: pointer; transition: border-color 0.15s; }
+  .plan-card.selected-plan { border: 2px solid #CC0033; }
+  .plan-card.featured { border: 2px solid #CC0033; }
+  .plan-name { font-size: 15px; font-weight: 600; color: #1a1a1a; }
+  .plan-price { font-size: 26px; font-weight: 700; color: #CC0033; margin: 4px 0 2px; }
+  .plan-price span { font-size: 13px; font-weight: 400; color: #aaa; }
+  .plan-desc { font-size: 13px; color: #666; line-height: 1.5; margin-bottom: 10px; }
+  .plan-perks { display: flex; flex-direction: column; gap: 5px; }
+  .plan-perk { font-size: 12px; color: #555; display: flex; align-items: center; gap: 6px; }
+  .perk-dot { width: 5px; height: 5px; border-radius: 50%; background: #CC0033; flex-shrink: 0; }
+  .plan-tag { position: absolute; top: -1px; right: 14px; background: #CC0033; color: white; font-size: 10px; font-weight: 600; padding: 3px 10px; border-radius: 0 0 8px 8px; }
+  .credit-bar-bg { background: #f2f2f7; border-radius: 20px; height: 8px; margin: 8px 0; overflow: hidden; }
+  .credit-bar-fill { background: #CC0033; height: 100%; border-radius: 20px; width: 60%; }
+  .amount-btns { display: flex; gap: 8px; margin-bottom: 12px; }
+  .amount-btn { flex: 1; padding: 9px 6px; border-radius: 8px; border: 0.5px solid #d5d5d5; font-size: 13px; font-weight: 500; cursor: pointer; text-align: center; background: #fff; color: #1a1a1a; -webkit-tap-highlight-color: transparent; }
+  .amount-btn.selected { background: #FCEBEB; border-color: #CC0033; color: #A32D2D; }
+  .section-title { font-size: 15px; font-weight: 600; color: #1a1a1a; margin: 14px 0 10px; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="notch-bar"><div class="notch"></div></div>
+  <div class="status-bar">
+    <span style="font-size:12px;font-weight:600;color:#1a1a1a">9:41</span>
+    <span style="font-size:15px;font-weight:600;color:#CC0033">RU Rides</span>
+    <span style="font-size:11px;color:#aaa">●●●</span>
+  </div>
+
+  <div class="screen">
+
+    <!-- RIDE PAGE -->
+    <div id="page-ride" class="page active">
+      <div class="header"><div class="header-title">Find a ride</div><div class="header-sub">Student-to-student · Rutgers New Brunswick</div></div>
+      <div class="padded">
+        <div id="toast" class="toast">Ride requested! Your driver will confirm shortly.</div>
+        <div class="card">
+          <div class="label">Where are you headed?</div>
+          <div class="campus-grid">
+            <div class="campus-btn" onclick="selectCampus(this,'College Ave')">College Ave</div>
+            <div class="campus-btn" onclick="selectCampus(this,'Busch')">Busch</div>
+            <div class="campus-btn" onclick="selectCampus(this,'Livingston')">Livingston</div>
+            <div class="campus-btn" onclick="selectCampus(this,'Cook/Douglass')">Cook / Douglass</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="label">Available rides now</div>
+          <div class="ride-row">
+            <div class="avatar av-red">MK</div>
+            <div class="ride-info"><div class="ride-name">Marcus K.</div><div class="ride-sub">Busch → College Ave · 4 seats</div></div>
+            <div class="ride-right"><div class="ride-price" style="color:#1a1a1a">$3</div><div class="ride-time">5 min away</div></div>
+          </div>
+          <div class="ride-row">
+            <div class="avatar av-purple">SL</div>
+            <div class="ride-info"><div class="ride-name">Sofia L.</div><div class="ride-sub">Livingston → College Ave · 2 seats</div></div>
+            <div class="ride-right"><div class="ride-price" style="color:#1a1a1a">$3</div><div class="ride-time">12 min away</div></div>
+          </div>
+          <div class="ride-row">
+            <div class="avatar av-amber">DJ</div>
+            <div class="ride-info"><div class="ride-name">Dev J.</div><div class="ride-sub">Cook → Busch · 3 seats</div></div>
+            <div class="ride-right"><div class="ride-price" style="color:#1a1a1a">$3</div><div class="ride-time">18 min away</div></div>
+          </div>
+        </div>
+        <div style="margin-bottom:14px;"><span class="price-badge">$3 flat fare · $1 goes to RU Rides</span></div>
+        <button class="btn-primary" id="req-btn" onclick="requestRide()" disabled>Select a destination first</button>
+      </div>
+    </div>
+
+    <!-- OFFER PAGE -->
+    <div id="page-offer" class="page">
+      <div class="header"><div class="header-title">Offer a ride</div><div class="header-sub">Earn $2 per rider you pick up</div></div>
+      <div class="padded">
+        <div class="card">
+          <div class="label">Your route</div>
+          <select id="from-campus"><option value="">Leaving from...</option><option>Busch</option><option>Livingston</option><option>Cook / Douglass</option><option>College Ave</option></select>
+          <div style="text-align:center;color:#bbb;font-size:16px;margin:3px 0;">↓</div>
+          <select id="to-campus"><option value="">Heading to...</option><option>College Ave</option><option>Busch</option><option>Livingston</option><option>Cook / Douglass</option></select>
+        </div>
+        <div class="card">
+          <div class="label">Pickup spot</div>
+          <select><option>Livingston Student Center (main entrance)</option><option>Busch Campus Center (bus stop)</option><option>College Ave Student Center</option><option>Cook/Douglass Rec Center</option></select>
+          <p style="font-size:12px;color:#bbb;margin-top:5px;">Riders walk to you — no door-to-door needed</p>
+        </div>
+        <div class="card">
+          <div class="label">Available seats</div>
+          <div class="campus-grid">
+            <div class="campus-btn" onclick="selectSeats(this)">1 seat</div>
+            <div class="campus-btn" onclick="selectSeats(this)">2 seats</div>
+            <div class="campus-btn" onclick="selectSeats(this)">3 seats</div>
+            <div class="campus-btn" onclick="selectSeats(this)">4 seats</div>
+          </div>
+        </div>
+        <div class="card" style="background:#FCEBEB;border-color:#F7C1C1;">
+          <div class="step-row"><div class="step-num">1</div><div class="step-text">Post your route. Riders headed that way see your listing.</div></div>
+          <div class="step-row"><div class="step-num">2</div><div class="step-text">Riders Venmo you $2 + $1 platform fee before pickup.</div></div>
+          <div class="step-row" style="margin-bottom:0"><div class="step-num">3</div><div class="step-text">Pick them up at the agreed spot on your way!</div></div>
+        </div>
+        <button class="btn-primary" onclick="postRide()">Post my ride</button>
+      </div>
+    </div>
+
+    <!-- FRIENDS PAGE -->
+    <div id="page-friends" class="page">
+      <div class="header"><div class="header-title">Friends</div><div class="header-sub">Your ride connections at Rutgers</div></div>
+      <div class="padded">
+
+        <div class="friend-card" onclick="toggleFriend('marcus')">
+          <div class="friend-header friend-header-bordered">
+            <div class="avatar av-red" style="width:44px;height:44px;font-size:14px;">MK</div>
+            <div style="flex:1;">
+              <div style="font-size:15px;font-weight:600;color:#1a1a1a;">Marcus K.</div>
+              <div style="font-size:12px;color:#888;margin-top:1px;">Busch → College Ave · 9 rides together</div>
+              <div style="margin-top:4px;"><span style="font-size:11px;background:#EAF3DE;color:#3B6D11;padding:2px 8px;border-radius:10px;font-weight:500;">Available Mon, Wed, Fri</span></div>
+            </div>
+            <span class="chevron" id="chevron-marcus">›</span>
+          </div>
+          <div class="friend-body" id="body-marcus">
+            <div class="friend-stat-row">
+              <div class="friend-stat"><div class="friend-stat-val">9</div><div class="friend-stat-lbl">Rides together</div></div>
+              <div class="friend-stat"><div class="friend-stat-val">$27</div><div class="friend-stat-lbl">You've saved</div></div>
+              <div class="friend-stat"><div class="friend-stat-val">★ 4.9</div><div class="friend-stat-lbl">His rating</div></div>
+            </div>
+            <div class="label">Shared classes this semester</div>
+            <div style="margin-bottom:12px;">
+              <div class="class-row"><div class="class-dot" style="background:#CC0033;"></div><div style="font-size:13px;color:#333;">CS 214 · Mon/Wed/Fri 10–11am · Busch</div></div>
+              <div class="class-row"><div class="class-dot" style="background:#3C3489;"></div><div style="font-size:13px;color:#333;">STAT 401 · Tue/Thu 2–3:20pm · Livingston</div></div>
+            </div>
+            <div class="label">His available pickup windows</div>
+            <div class="avail-row" style="margin-bottom:12px;">
+              <span class="day-pill day-yes">Mon 9:30am</span>
+              <span class="day-pill day-yes">Wed 9:30am</span>
+              <span class="day-pill day-yes">Fri 9:30am</span>
+              <span class="day-pill day-no">Tue</span>
+              <span class="day-pill day-no">Thu</span>
+            </div>
+            <div class="label">Recent rides with Marcus</div>
+            <div style="margin-bottom:12px;">
+              <div class="mini-ride"><div class="dot"></div><div class="mini-ride-route">Busch → College Ave</div><span class="stars">★★★★★</span><div class="mini-ride-date">Apr 5</div></div>
+              <div class="mini-ride"><div class="dot"></div><div class="mini-ride-route">Busch → College Ave</div><span class="stars">★★★★★</span><div class="mini-ride-date">Mar 31</div></div>
+              <div class="mini-ride"><div class="dot"></div><div class="mini-ride-route">Busch → Livingston</div><span class="stars">★★★★★</span><div class="mini-ride-date">Mar 24</div></div>
+            </div>
+            <button class="btn-primary" style="font-size:13px;padding:11px;" onclick="event.stopPropagation();">Request a ride from Marcus</button>
+            <button class="btn-outline" style="font-size:13px;padding:10px;" onclick="event.stopPropagation();switchTab('pricing');">View semester pass with Marcus ›</button>
+          </div>
+        </div>
+
+        <div class="friend-card" onclick="toggleFriend('sofia')">
+          <div class="friend-header friend-header-bordered">
+            <div class="avatar av-purple" style="width:44px;height:44px;font-size:14px;">SL</div>
+            <div style="flex:1;">
+              <div style="font-size:15px;font-weight:600;color:#1a1a1a;">Sofia L.</div>
+              <div style="font-size:12px;color:#888;margin-top:1px;">Livingston → College Ave · 4 rides together</div>
+              <div style="margin-top:4px;"><span style="font-size:11px;background:#EAF3DE;color:#3B6D11;padding:2px 8px;border-radius:10px;font-weight:500;">Available Tue, Thu</span></div>
+            </div>
+            <span class="chevron" id="chevron-sofia">›</span>
+          </div>
+          <div class="friend-body" id="body-sofia">
+            <div class="friend-stat-row">
+              <div class="friend-stat"><div class="friend-stat-val">4</div><div class="friend-stat-lbl">Rides together</div></div>
+              <div class="friend-stat"><div class="friend-stat-val">$12</div><div class="friend-stat-lbl">You've saved</div></div>
+              <div class="friend-stat"><div class="friend-stat-val">★ 4.8</div><div class="friend-stat-lbl">Her rating</div></div>
+            </div>
+            <div class="label">Shared classes this semester</div>
+            <div style="margin-bottom:12px;">
+              <div class="class-row"><div class="class-dot" style="background:#3C3489;"></div><div style="font-size:13px;color:#333;">PSYCH 101 · Tue/Thu 11am–12:20pm · Livingston</div></div>
+            </div>
+            <div class="label">Her available pickup windows</div>
+            <div class="avail-row" style="margin-bottom:12px;">
+              <span class="day-pill day-no">Mon</span>
+              <span class="day-pill day-yes">Tue 10:30am</span>
+              <span class="day-pill day-no">Wed</span>
+              <span class="day-pill day-yes">Thu 10:30am</span>
+              <span class="day-pill day-no">Fri</span>
+            </div>
+            <div class="label">Recent rides with Sofia</div>
+            <div style="margin-bottom:12px;">
+              <div class="mini-ride"><div class="dot"></div><div class="mini-ride-route">Livingston → College Ave</div><span class="stars">★★★★★</span><div class="mini-ride-date">Apr 2</div></div>
+              <div class="mini-ride"><div class="dot"></div><div class="mini-ride-route">Livingston → College Ave</div><span class="stars">★★★★</span><div class="mini-ride-date">Mar 27</div></div>
+            </div>
+            <button class="btn-primary" style="font-size:13px;padding:11px;" onclick="event.stopPropagation();">Request a ride from Sofia</button>
+          </div>
+        </div>
+
+        <div class="friend-card" onclick="toggleFriend('dev')">
+          <div class="friend-header friend-header-bordered">
+            <div class="avatar av-amber" style="width:44px;height:44px;font-size:14px;">DJ</div>
+            <div style="flex:1;">
+              <div style="font-size:15px;font-weight:600;color:#1a1a1a;">Dev J.</div>
+              <div style="font-size:12px;color:#888;margin-top:1px;">Cook → Busch · 2 rides together</div>
+              <div style="margin-top:4px;"><span style="font-size:11px;background:#f2f2f7;color:#aaa;padding:2px 8px;border-radius:10px;font-weight:500;">No overlap this week</span></div>
+            </div>
+            <span class="chevron" id="chevron-dev">›</span>
+          </div>
+          <div class="friend-body" id="body-dev">
+            <div class="friend-stat-row">
+              <div class="friend-stat"><div class="friend-stat-val">2</div><div class="friend-stat-lbl">Rides together</div></div>
+              <div class="friend-stat"><div class="friend-stat-val">$6</div><div class="friend-stat-lbl">You've saved</div></div>
+              <div class="friend-stat"><div class="friend-stat-val">★ 5.0</div><div class="friend-stat-lbl">His rating</div></div>
+            </div>
+            <div class="label">No shared classes found</div>
+            <p style="font-size:13px;color:#aaa;margin-bottom:12px;">Connect your schedule in Settings to find overlaps.</p>
+            <div class="label">Recent rides with Dev</div>
+            <div style="margin-bottom:12px;">
+              <div class="mini-ride"><div class="dot"></div><div class="mini-ride-route">Cook → Busch</div><span class="stars">★★★★★</span><div class="mini-ride-date">Mar 20</div></div>
+            </div>
+            <button class="btn-primary" style="font-size:13px;padding:11px;" onclick="event.stopPropagation();">Request a ride from Dev</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- PRICING PAGE -->
+    <div id="page-pricing" class="page">
+      <div class="header"><div class="header-title">Pricing & credits</div><div class="header-sub">Pay once, ride all semester</div></div>
+      <div class="padded">
+        <div class="card" style="margin-bottom:11px;">
+          <div class="label">Your credit balance</div>
+          <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:4px;">
+            <span style="font-size:28px;font-weight:700;color:#CC0033;">$12.00</span>
+            <span style="font-size:13px;color:#aaa;">≈ 4 rides remaining</span>
+          </div>
+          <div class="credit-bar-bg"><div class="credit-bar-fill"></div></div>
+          <div style="font-size:11px;color:#bbb;">60% of your last top-up used</div>
+        </div>
+
+        <div class="section-title">Top up credits</div>
+        <div class="card">
+          <div class="label">Select amount</div>
+          <div class="amount-btns">
+            <div class="amount-btn" onclick="selectAmount(this,'$5')">$5</div>
+            <div class="amount-btn selected" onclick="selectAmount(this,'$10')">$10</div>
+            <div class="amount-btn" onclick="selectAmount(this,'$20')">$20</div>
+            <div class="amount-btn" onclick="selectAmount(this,'$30')">$30</div>
+          </div>
+          <div style="font-size:12px;color:#aaa;margin-bottom:12px;">Credits never expire · Pay via Venmo or Zelle</div>
+          <button class="btn-primary" id="topup-btn" onclick="alert('Redirecting to Venmo to top up $10...')">Add $10 via Venmo</button>
+        </div>
+
+        <div class="section-title">Semester passes</div>
+        <p style="font-size:13px;color:#888;margin-bottom:12px;margin-top:-6px;">Lock in a recurring driver for the semester at a discount.</p>
+
+        <div class="plan-card featured" onclick="selectPlan(this)">
+          <div class="plan-tag">Most popular</div>
+          <div class="plan-name">Marcus K. — MWF pass</div>
+          <div class="plan-price">$30 <span>/ month · billed once</span></div>
+          <div class="plan-desc">Marcus picks you up Mon, Wed & Fri before your 10am CS 214 class. Busch Campus Center → College Ave.</div>
+          <div class="plan-perks">
+            <div class="plan-perk"><div class="perk-dot"></div>~12 rides/month (vs $36 pay-per-ride)</div>
+            <div class="plan-perk"><div class="perk-dot"></div>Priority booking — your seat is guaranteed</div>
+            <div class="plan-perk"><div class="perk-dot"></div>Cancel up to 1hr before, no penalty</div>
+            <div class="plan-perk"><div class="perk-dot"></div><strong style="color:#CC0033;">Save $6/month</strong> vs pay-per-ride</div>
+          </div>
+        </div>
+
+        <div class="plan-card" onclick="selectPlan(this)">
+          <div class="plan-name">Sofia L. — Tue/Thu pass</div>
+          <div class="plan-price">$18 <span>/ month · billed once</span></div>
+          <div class="plan-desc">Sofia picks you up Tue & Thu before PSYCH 101. Livingston → College Ave.</div>
+          <div class="plan-perks">
+            <div class="plan-perk"><div class="perk-dot"></div>~8 rides/month (vs $24 pay-per-ride)</div>
+            <div class="plan-perk"><div class="perk-dot"></div>Priority booking guaranteed</div>
+            <div class="plan-perk"><div class="perk-dot"></div><strong style="color:#CC0033;">Save $6/month</strong> vs pay-per-ride</div>
+          </div>
+        </div>
+
+        <div class="plan-card" onclick="selectPlan(this)">
+          <div class="plan-name">Flex 10-ride pack</div>
+          <div class="plan-price">$25 <span>· use anytime</span></div>
+          <div class="plan-desc">10 rides with any driver, any route. No schedule commitment — use whenever you need.</div>
+          <div class="plan-perks">
+            <div class="plan-perk"><div class="perk-dot"></div>$2.50/ride (vs $3 pay-per-ride)</div>
+            <div class="plan-perk"><div class="perk-dot"></div>Rides never expire</div>
+            <div class="plan-perk"><div class="perk-dot"></div>Works with any driver on the platform</div>
+          </div>
+        </div>
+        <div style="height:8px;"></div>
+      </div>
+    </div>
+
+    <!-- HISTORY PAGE -->
+    <div id="page-history" class="page">
+      <div class="header"><div class="header-title">Ride history</div><div class="header-sub">Your past 30 days</div></div>
+      <div class="padded">
+        <div class="stat-grid3">
+          <div class="stat-card"><div class="stat-val">14</div><div class="stat-lbl">Total rides</div></div>
+          <div class="stat-card"><div class="stat-val">$42</div><div class="stat-lbl">Spent</div></div>
+          <div class="stat-card"><div class="stat-val">$12</div><div class="stat-lbl">Earned</div></div>
+        </div>
+        <div class="filter-row">
+          <div class="filter-btn active" onclick="filterHistory(this,'all')">All</div>
+          <div class="filter-btn" onclick="filterHistory(this,'rode')">Rode</div>
+          <div class="filter-btn" onclick="filterHistory(this,'drove')">Drove</div>
+        </div>
+        <div class="card" id="history-list">
+          <div class="ride-row" data-type="rode">
+            <div class="avatar av-red">MK</div>
+            <div class="ride-info"><div style="display:flex;align-items:center;gap:6px;"><div class="ride-name">Marcus K.</div><span class="badge badge-rode">Rode</span></div><div class="ride-sub">Busch → College Ave</div><div style="margin-top:3px;"><span class="stars">★★★★★</span></div></div>
+            <div class="ride-right"><div class="ride-price" style="color:#A32D2D;">-$3</div><div class="ride-time">Apr 5</div></div>
+          </div>
+          <div class="ride-row" data-type="drove">
+            <div class="avatar av-gray">—</div>
+            <div class="ride-info"><div style="display:flex;align-items:center;gap:6px;"><div class="ride-name">2 riders</div><span class="badge badge-drove">Drove</span></div><div class="ride-sub">Livingston → College Ave</div><div style="margin-top:3px;"><span class="stars">★★★★★</span></div></div>
+            <div class="ride-right"><div class="ride-price" style="color:#3C3489;">+$4</div><div class="ride-time">Apr 4</div></div>
+          </div>
+          <div class="ride-row" data-type="rode">
+            <div class="avatar av-purple">SL</div>
+            <div class="ride-info"><div style="display:flex;align-items:center;gap:6px;"><div class="ride-name">Sofia L.</div><span class="badge badge-rode">Rode</span></div><div class="ride-sub">Cook → Busch</div><div style="margin-top:3px;"><span class="stars">★★★★</span><span style="font-size:12px;color:#ddd;">★</span></div></div>
+            <div class="ride-right"><div class="ride-price" style="color:#A32D2D;">-$3</div><div class="ride-time">Apr 2</div></div>
+          </div>
+          <div class="ride-row" data-type="rode">
+            <div class="avatar av-amber">DJ</div>
+            <div class="ride-info"><div style="display:flex;align-items:center;gap:6px;"><div class="ride-name">Dev J.</div><span class="badge badge-rode">Rode</span></div><div class="ride-sub">Busch → Livingston</div><div style="margin-top:3px;"><span class="stars">★★★★★</span></div></div>
+            <div class="ride-right"><div class="ride-price" style="color:#A32D2D;">-$3</div><div class="ride-time">Mar 30</div></div>
+          </div>
+          <div class="ride-row" data-type="drove">
+            <div class="avatar av-gray">—</div>
+            <div class="ride-info"><div style="display:flex;align-items:center;gap:6px;"><div class="ride-name">1 rider</div><span class="badge badge-drove">Drove</span></div><div class="ride-sub">Busch → College Ave</div><div style="margin-top:3px;"><span class="stars">★★★★★</span></div></div>
+            <div class="ride-right"><div class="ride-price" style="color:#3C3489;">+$2</div><div class="ride-time">Mar 28</div></div>
+          </div>
+          <div class="ride-row" data-type="rode">
+            <div class="avatar av-red">PT</div>
+            <div class="ride-info"><div style="display:flex;align-items:center;gap:6px;"><div class="ride-name">Priya T.</div><span class="badge badge-rode">Rode</span></div><div class="ride-sub">College Ave → Livingston</div><div style="margin-top:3px;"><span class="stars">★★★★★</span></div></div>
+            <div class="ride-right"><div class="ride-price" style="color:#A32D2D;">-$3</div><div class="ride-time">Mar 26</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="bottom-nav">
+    <div class="bnav-item active" id="bnav-ride" onclick="switchTab('ride')"><div class="bnav-icon">🚗</div><span>Ride</span></div>
+    <div class="bnav-item" id="bnav-offer" onclick="switchTab('offer')"><div class="bnav-icon">🗺️</div><span>Offer</span></div>
+    <div class="bnav-item" id="bnav-friends" onclick="switchTab('friends')"><div class="bnav-icon">👥</div><span>Friends</span></div>
+    <div class="bnav-item" id="bnav-pricing" onclick="switchTab('pricing')"><div class="bnav-icon">💳</div><span>Pricing</span></div>
+    <div class="bnav-item" id="bnav-history" onclick="switchTab('history')"><div class="bnav-icon">🕐</div><span>History</span></div>
+  </div>
+</div>
+
+<script>
+function selectCampus(el, name) {
+  document.querySelectorAll('#page-ride .campus-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  const btn = document.getElementById('req-btn');
+  btn.disabled = false;
+  btn.textContent = 'Request ride to ' + name;
+}
+function selectSeats(el) {
+  el.closest('.campus-grid').querySelectorAll('.campus-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function requestRide() {
+  const t = document.getElementById('toast');
+  t.style.display = 'block';
+  const btn = document.getElementById('req-btn');
+  btn.disabled = true;
+  btn.textContent = 'Ride requested!';
+  setTimeout(() => t.style.display = 'none', 4000);
+}
+function postRide() {
+  const f = document.getElementById('from-campus').value;
+  const t = document.getElementById('to-campus').value;
+  if (!f || !t) { alert('Please select your route first'); return; }
+  alert('Ride posted! Riders on that route will see your listing.');
+}
+function switchTab(tab) {
+  ['ride','offer','friends','pricing','history'].forEach(t => {
+    document.getElementById('page-'+t).classList.toggle('active', t===tab);
+    document.getElementById('bnav-'+t).classList.toggle('active', t===tab);
+  });
+}
+function toggleFriend(name) {
+  const body = document.getElementById('body-'+name);
+  const chevron = document.getElementById('chevron-'+name);
+  const isOpen = body.classList.contains('open');
+  document.querySelectorAll('.friend-body').forEach(b => b.classList.remove('open'));
+  document.querySelectorAll('.chevron').forEach(c => c.classList.remove('open'));
+  const header = body.previousElementSibling;
+  document.querySelectorAll('.friend-header').forEach(h => h.classList.add('friend-header-bordered'));
+  if (!isOpen) {
+    body.classList.add('open');
+    chevron.classList.add('open');
+    header.classList.remove('friend-header-bordered');
+  }
+}
+function filterHistory(el, type) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('#history-list .ride-row').forEach(row => {
+    row.style.display = (type === 'all' || row.dataset.type === type) ? 'flex' : 'none';
+  });
+}
+function selectAmount(el, val) {
+  document.querySelectorAll('.amount-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('topup-btn').textContent = 'Add ' + val + ' via Venmo';
+}
+function selectPlan(el) {
+  document.querySelectorAll('.plan-card').forEach(c => c.classList.remove('selected-plan'));
+  el.classList.add('selected-plan');
+  const name = el.querySelector('.plan-name').textContent;
+  alert('You selected: ' + name + '\n\nIn the real app, this would confirm your semester pass via Venmo.');
+}
+</script>
+</body>
+</html>
